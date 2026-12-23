@@ -38,12 +38,12 @@ export default function MyBookings() {
       {!list.length && <Typography color="text.secondary">{empty}</Typography>}
       {list.map((b) => (
         <Paper key={b.id} sx={{ p: 2, mb: 1.5 }}>
-          <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap spacing={1}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={1}>
             <div>
               <Typography fontWeight={700}>{b.complexName} · {b.spaceName}</Typography>
               <Typography variant="body2">{longDate(b.startTime)}, de {time(b.startTime)} a {time(b.endTime)} · {money(b.amount)}</Typography>
             </div>
-            <Stack direction="row" spacing={1} alignItems="center">
+            <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
               <Chip size="small" color={b.status === 'CANCELADA' ? 'error' : 'success'} label={b.status === 'CANCELADA' ? 'Cancelada' : 'Confirmada'} />
               {cancellable && b.status === 'CONFIRMADA' && b.cancellableUntil && new Date(b.cancellableUntil).getTime() > now && (
                 <Button color="error" onClick={() => setDoomed(b)}>Cancelar</Button>

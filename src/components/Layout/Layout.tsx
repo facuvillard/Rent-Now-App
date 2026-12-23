@@ -10,11 +10,11 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const link = { color: '#FAFAFA', fontWeight: 600 };
+  const link = { color: 'common.white', fontWeight: 600, minHeight: 44 };
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: '#F8FAFC' }}>
-      <AppBar position="sticky" sx={{ bgcolor: '#1E293B' }}>
+    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
+      <AppBar position="sticky" color="secondary">
         <Toolbar sx={{ gap: 1, flexWrap: 'wrap' }}>
           <Link to={Routes.HOME} style={{ display: 'flex', marginRight: 'auto' }}>
             <Box component="img" src={logo} alt="Rent Now" sx={{ height: 34 }} />
@@ -32,7 +32,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           )}
         </Toolbar>
       </AppBar>
-      <Container component="main" maxWidth="md" sx={{ py: 3 }}>{children}</Container>
+      <Container component="main" maxWidth="md" sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: 2, sm: 3 } }}>{children}</Container>
     </Box>
   );
 }

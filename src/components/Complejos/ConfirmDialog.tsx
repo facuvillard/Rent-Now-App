@@ -40,7 +40,15 @@ export default function ConfirmDialog({ complex, space, slot, loggedIn, onLogin,
   };
 
   return (
-    <Dialog open onClose={close} fullWidth maxWidth="xs">
+    <Dialog
+      open
+      onClose={close}
+      fullWidth
+      maxWidth="xs"
+      // En el teléfono es una hoja anclada abajo.
+      sx={{ '& .MuiDialog-container': { alignItems: { xs: 'flex-end', sm: 'center' } } }}
+      PaperProps={{ sx: { m: { xs: 0, sm: 4 }, width: { xs: '100%' }, borderRadius: { xs: '16px 16px 0 0', sm: 3 } } }}
+    >
       <DialogTitle>{booking ? '¡Turno reservado!' : 'Confirmar reserva'}</DialogTitle>
       <DialogContent>
         <Typography fontWeight={700}>{complex.name} · {space.name}</Typography>
@@ -50,7 +58,7 @@ export default function ConfirmDialog({ complex, space, slot, loggedIn, onLogin,
         </Typography>
         {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
       </DialogContent>
-      <DialogActions>
+      <DialogActions sx={{ p: 2, gap: 1, flexDirection: { xs: 'column-reverse', sm: 'row' }, '& > *': { width: { xs: '100%', sm: 'auto' }, m: '0 !important' } }}>
         <Button color="inherit" onClick={close}>{booking || error ? 'Cerrar' : 'Volver'}</Button>
         {booking ? (
           <Button component={Link} to={MIS_RESERVAS} variant="contained">Mis reservas</Button>

@@ -30,8 +30,8 @@ export default function ResetPassword() {
   };
 
   return (
-    <Container maxWidth="xs" sx={{ py: 8 }}>
-      <Paper elevation={4} sx={{ p: 4 }}>
+    <Container maxWidth="xs" disableGutters sx={{ py: { xs: 1, sm: 4 } }}>
+      <Paper sx={{ p: { xs: 2.5, sm: 4 } }}>
         <Typography component="h1" variant="h5" sx={{ fontWeight: 800, mb: 2 }}>
           Nueva contraseña
         </Typography>

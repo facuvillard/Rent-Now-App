@@ -1,11 +1,13 @@
 import { useLocation, useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
-import { Alert, Box, Button, CircularProgress, Link as MuiLink, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Link as MuiLink, Paper, Typography } from '@mui/material';
 import { getComplex, getSlots, getSpaces } from 'api';
 import { useAuth } from 'auth/AuthProvider';
 import { LOGIN } from 'constants/routes';
 import { useLoad } from 'components/utils/useLoad';
 import { address, mapsUrl, money, time, toDateInput } from 'utils/format';
 import ConfirmDialog from './ConfirmDialog';
+import DayStrip from './DayStrip';
+import { groupSlots } from './groupSlots';
 
 /** La fecha y el turno elegido van en la URL: así se conservan al pasar por el ingreso. */
 export default function ComplexPage() {
@@ -36,26 +38,31 @@ export default function ComplexPage() {
         {address(complex)} · <MuiLink href={mapsUrl(complex)} target="_blank" rel="noopener noreferrer">Ver en el mapa</MuiLink>
       </Typography>
       {complex.phone && <Typography color="text.secondary">Tel. {complex.phone}</Typography>}
-      <TextField type="date" size="small" label="Fecha" value={date} sx={{ my: 2 }} inputProps={{ min: today }} InputLabelProps={{ shrink: true }}
-        onChange={(e) => e.target.value && setParams({ fecha: e.target.value }, { replace: true })} />
+      <DayStrip value={date} onChange={(fecha) => setParams({ fecha }, { replace: true })} />
       {slots.error && <Alert severity="error">{slots.error}</Alert>}
       {!list && !slots.error && <Box><CircularProgress size={24} /></Box>}
       {list && spaces.map((space) => {
         const free = list.filter((s) => s.availableSpaceIds.includes(space.id));
         return (
           <Paper key={space.id} component="section" aria-label={space.name} sx={{ p: 2, mb: 2 }}>
-            <Typography variant="h6">{space.name}</Typography>
-            <Typography variant="body2" color="text.secondary" mb={1}>
+            <Typography variant="h6" component="h2">{space.name}</Typography>
+            <Typography variant="body2" color="text.secondary">
               {space.spaceType} · {space.turnMinutes} min · {money(space.price)} por hora
             </Typography>
-            <Stack direction="row" flexWrap="wrap" useFlexGap spacing={1}>
-              {free.map((s) => (
-                <Button key={s.startTime} variant="outlined" color="inherit" onClick={() => setParams({ fecha: date, cancha: space.id, turno: s.startTime }, { replace: true })}>
-                  {time(s.startTime)}
-                </Button>
-              ))}
-              {!free.length && <Typography variant="body2">No quedan turnos ese día.</Typography>}
-            </Stack>
+            {groupSlots(date, free).map((group) => (
+              <Box key={group.name} mt={1.5}>
+                <Typography variant="subtitle2" component="h3" color="text.secondary" mb={0.5}>{group.name}</Typography>
+                <Box display="grid" gridTemplateColumns="repeat(4, 1fr)" gap={1}>
+                  {group.slots.map((s) => (
+                    <Button key={s.startTime} variant="outlined" color="inherit" sx={{ minWidth: 0, px: 0, minHeight: 44, borderColor: 'divider' }}
+                      onClick={() => setParams({ fecha: date, cancha: space.id, turno: s.startTime }, { replace: true })}>
+                      {time(s.startTime)}
+                    </Button>
+                  ))}
+                </Box>
+              </Box>
+            ))}
+            {!free.length && <Typography variant="body2">No quedan turnos ese día.</Typography>}
           </Paper>
         );
       })}

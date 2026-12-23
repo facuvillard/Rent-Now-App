@@ -1,7 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { groupSlots } from 'components/Complejos/groupSlots';
+import DayStrip from 'components/Complejos/DayStrip';
+import { toDateInput } from 'utils/format';
 import ComplexList from 'components/Complejos/ComplexList';
 import ComplexPage from 'components/Complejos/ComplexPage';
 import MyBookings from 'components/Reservas/MyBookings';
@@ -30,6 +33,30 @@ describe('exploración', () => {
     await userEvent.click(screen.getByRole('option', { name: 'Córdoba' }));
     expect(screen.queryByText('La Cantera')).not.toBeInTheDocument();
     expect(screen.getByText('El Potrero')).toBeInTheDocument();
+    // Sin foto se muestra la imagen del deporte.
+    expect(document.querySelector('img')).toHaveAttribute('src', expect.stringContaining('paddle'));
+  });
+});
+
+describe('día y horarios', () => {
+  it('agrupa por momento del día y deja la madrugada en la noche', () => {
+    const at = (startTime: string) => ({ ...slot, startTime });
+    const groups = groupSlots('2099-01-10', [at('2099-01-11T00:00:00'), at('2099-01-10T20:00:00'), at('2099-01-10T12:00:00')]);
+    expect(groups.map((g) => [g.name, g.slots.map((s) => s.startTime.slice(11, 16))])).toEqual([
+      ['Tarde', ['12:00']],
+      ['Noche', ['20:00', '00:00']],
+    ]);
+  });
+
+  it('ofrece 14 días y cualquier otra fecha', async () => {
+    const chosen: string[] = [];
+    renderAt(<DayStrip value={toDateInput(new Date())} onChange={(d) => chosen.push(d)} />);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    await userEvent.click(screen.getByRole('button', { name: 'Mañana' }));
+    fireEvent.change(screen.getByLabelText('Otra fecha'), { target: { value: '2099-03-01' } });
+    expect(chosen).toEqual([toDateInput(tomorrow), '2099-03-01']);
+    expect(within(screen.getByRole('group', { name: 'Elegir día' })).getAllByRole('button')).toHaveLength(15);
   });
 });
 
