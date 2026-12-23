@@ -1,121 +1,31 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import * as AppRoutes from './constants/routes';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import AuthProvider from 'auth/AuthProvider';
 import PrivateRoute from 'auth/PrivateRoute';
-import LayoutWithNavbar from './components/Layout/withNavbar/LayoutWithNavbar';
+import * as Paths from 'constants/routes';
+import Layout from 'components/Layout/Layout';
+import ComplexList from 'components/Complejos/ComplexList';
+import ComplexPage from 'components/Complejos/ComplexPage';
+import MyBookings from 'components/Reservas/MyBookings';
+import Login from 'components/Login/Login';
+import Register from 'components/Login/Register';
+import ResetPassword from 'components/Login/ResetPassword';
 
-// Page Components
-import Landing from './components/Landing/Landing';
-import Login from './components/Login/Login';
-import RegisterUser from './components/RegisterUser/RegisterUser';
-import Complejos from './components/Complejos/Complejos';
-import DetalleComplejo from './components/Complejos/ComplejoDetail/DetalleComplejo';
-import VerFotos from './components/Complejos/ComplejoDetail/VerFotos/VerFotos';
-import DetalleEspacio from './components/Espacios/DetalleEspacio';
-import ConfirmReserva from './components/Reservas/ConfirmReserva';
-import ReservasList from './components/Reservas/ReservasList';
-import CreateOpinion from './components/Reservas/CreateOpinion';
-
-import ResetPassword from './components/Login/ResetPassword';
-import './App.css';
-
-function App() {
+export default function App() {
   return (
     <AuthProvider>
-      <Router>
-        <Routes>
-          {/* Public Routes */}
-          <Route path={AppRoutes.LANDING} element={<Landing />} />
-          <Route path={AppRoutes.LOGIN} element={<Login />} />
-          <Route
-            path={AppRoutes.REGISTER_USER}
-            element={
-              <LayoutWithNavbar>
-                <RegisterUser />
-              </LayoutWithNavbar>
-            }
-          />
-
-          <Route path={AppRoutes.RESET_PASSWORD} element={<ResetPassword />} />
-          {/* Protected Routes with Navbar Layout */}
-          <Route
-            path={AppRoutes.COMPLEJOS}
-            element={
-              <PrivateRoute>
-                <LayoutWithNavbar>
-                  <Complejos />
-                </LayoutWithNavbar>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path={AppRoutes.DETALLE_COMPLEJO}
-            element={
-              <PrivateRoute>
-                <LayoutWithNavbar>
-                  <DetalleComplejo />
-                </LayoutWithNavbar>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path={AppRoutes.DETALLE_COMPLEJO_VER_FOTOS}
-            element={
-              <PrivateRoute>
-                <LayoutWithNavbar>
-                  <VerFotos />
-                </LayoutWithNavbar>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path={AppRoutes.DETALLE_ESPACIO}
-            element={
-              <PrivateRoute>
-                <LayoutWithNavbar>
-                  <DetalleEspacio />
-                </LayoutWithNavbar>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path={AppRoutes.CONFIRMACION_RESERVA}
-            element={
-              <PrivateRoute>
-                <LayoutWithNavbar>
-                  <ConfirmReserva />
-                </LayoutWithNavbar>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path={AppRoutes.CONSULTAR_RESERVAS}
-            element={
-              <PrivateRoute>
-                <LayoutWithNavbar>
-                  <ReservasList />
-                </LayoutWithNavbar>
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path={AppRoutes.CREATE_OPINION}
-            element={
-              <PrivateRoute>
-                <LayoutWithNavbar>
-                  <CreateOpinion />
-                </LayoutWithNavbar>
-              </PrivateRoute>
-            }
-          />
-
-          {/* Catch-all fallback */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Router>
+      <BrowserRouter>
+        <Layout>
+          <Routes>
+            <Route path={Paths.HOME} element={<ComplexList />} />
+            <Route path={Paths.COMPLEJO} element={<ComplexPage />} />
+            <Route path={Paths.MIS_RESERVAS} element={<PrivateRoute><MyBookings /></PrivateRoute>} />
+            <Route path={Paths.LOGIN} element={<Login />} />
+            <Route path={Paths.REGISTER_USER} element={<Register />} />
+            <Route path={Paths.RESET_PASSWORD} element={<ResetPassword />} />
+            <Route path="*" element={<Navigate to={Paths.HOME} replace />} />
+          </Routes>
+        </Layout>
+      </BrowserRouter>
     </AuthProvider>
   );
 }
-
-export default App;

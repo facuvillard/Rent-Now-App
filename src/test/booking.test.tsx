@@ -1,113 +1,96 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import ComplejosList from 'components/Complejos/ComplejosList/ComplejosList';
-import ReserveEspacio from 'components/Complejos/ComplejoDetail/Tabs/Espacios/ReserveEspacio';
-import ConfirmReserva from 'components/Reservas/ConfirmReserva';
-import ReservasList from 'components/Reservas/ReservasList';
-import CreateOpinion from 'components/Reservas/CreateOpinion';
-import Notifications from 'components/Layout/Notifications';
+import { describe, expect, it } from 'vitest';
+import ComplexList from 'components/Complejos/ComplexList';
+import ComplexPage from 'components/Complejos/ComplexPage';
+import MyBookings from 'components/Reservas/MyBookings';
 import { API, server } from './server';
-import { booking, complex, renderAt, signIn, space } from './fixtures';
+import { booking, complex, renderAt, signIn, space, user } from './fixtures';
 
-const swal = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => ({ isConfirmed: true })));
-vi.mock('sweetalert2', () => ({ default: { fire: swal } }));
-afterEach(() => swal.mockClear());
+const slot = { startTime: '2099-01-10T20:00:00', endTime: '2099-01-10T21:30:00', availableSpaceIds: ['s1'] };
 
-const geo = http.get('https://apis.datos.gob.ar/georef/api/provincias', () => HttpResponse.json({ provincias: [] }));
+function openComplex() {
+  server.use(
+    http.get(`${API}/auth/me`, () => HttpResponse.json(user)),
+    http.get(`${API}/complexes/c1`, () => HttpResponse.json(complex)),
+    http.get(`${API}/spaces/complex/c1`, () => HttpResponse.json([space])),
+    http.get(`${API}/spaces/complex/c1/slots`, () => HttpResponse.json([slot])),
+  );
+  renderAt(<ComplexPage />, { path: '/complejos/:idComplejo', route: '/complejos/c1?fecha=2099-01-10' });
+}
 
 describe('exploración', () => {
-  it('filtra por la ciudad del usuario y muestra el estado vacío', async () => {
-    signIn();
-    let query = '';
-    server.use(geo, http.get(`${API}/auth/me`, () => HttpResponse.error()), http.get(`${API}/complexes`, ({ request }) => {
-      query = new URL(request.url).search;
-      return HttpResponse.json([]);
-    }));
-    renderAt(<ComplejosList />);
-    expect(await screen.findByText('Sin resultados')).toBeInTheDocument();
-    expect(decodeURIComponent(query)).toBe('?province=Córdoba&city=Córdoba');
-  });
-
-  it('muestra los complejos devueltos', async () => {
-    server.use(geo, http.get(`${API}/complexes`, () => HttpResponse.json([complex])));
-    renderAt(<ComplejosList />);
-    expect(await screen.findByText('El Potrero')).toBeInTheDocument();
-    expect(screen.getByText('Cancha Paddle')).toBeInTheDocument();
+  it('lista sin sesión y filtra por ciudad', async () => {
+    const other = { ...complex, id: 'c2', name: 'La Cantera', city: 'Villa María' };
+    server.use(http.get(`${API}/complexes`, () => HttpResponse.json([complex, other])));
+    renderAt(<ComplexList />);
+    expect(await screen.findByText('La Cantera')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('combobox', { name: /Ciudad/ }));
+    await userEvent.click(screen.getByRole('option', { name: 'Córdoba' }));
+    expect(screen.queryByText('La Cantera')).not.toBeInTheDocument();
+    expect(screen.getByText('El Potrero')).toBeInTheDocument();
   });
 });
 
 describe('reserva', () => {
-  it('pide los turnos con la duración en minutos y ofrece los espacios libres', async () => {
-    let params = new URLSearchParams();
-    server.use(http.get(`${API}/spaces/complex/c1/slots`, ({ request }) => {
-      params = new URL(request.url).searchParams;
-      return HttpResponse.json([{ startTime: '2099-01-10T20:00:00', endTime: '2099-01-10T21:00:00', availableSpaceIds: ['s1'] }]);
-    }));
-    renderAt(<ReserveEspacio complex={complex} spaces={[space]} />);
-    await userEvent.click(await screen.findByText('20:00 - 21:00'));
-    expect(screen.getByText('Cancha 1')).toBeInTheDocument();
-    expect(params.get('durationMinutes')).toBe('60');
-    expect(params.get('spaceType')).toBe('Cancha Paddle');
+  it('sin sesión muestra los horarios y pide ingresar al confirmar', async () => {
+    openComplex();
+    await userEvent.click(await screen.findByRole('button', { name: '20:00' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ingresar para reservar' }));
+    expect(await screen.findByText('otra pantalla')).toBeInTheDocument();
   });
 
-  it('ante un turno ya ocupado avisa y vuelve al complejo', async () => {
+  it('confirma y muestra el importe que devuelve la API', async () => {
+    signIn();
+    let body: unknown;
+    server.use(http.post(`${API}/bookings`, async ({ request }) => {
+      body = await request.json();
+      return HttpResponse.json({ ...booking, amount: 1700 });
+    }));
+    openComplex();
+    await userEvent.click(await screen.findByRole('button', { name: '20:00' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByText('¡Turno reservado!')).toBeInTheDocument();
+    expect(screen.getByText('$1.700')).toBeInTheDocument();
+    expect(body).toEqual({ spaceId: 's1', startTime: slot.startTime });
+  });
+
+  it('ante un 409 muestra el motivo y no informa éxito', async () => {
+    signIn();
     server.use(http.post(`${API}/bookings`, () => HttpResponse.json({ message: 'El turno ya está reservado' }, { status: 409 })));
-    renderAt(<ConfirmReserva />, {
-      path: '/confirmar',
-      state: { complex, space, startTime: booking.startTime, endTime: booking.endTime, durationMinutes: 60 },
-    });
-    await userEvent.click(screen.getByRole('button', { name: 'Confirmar Reserva' }));
-    expect(await screen.findByText('otra pantalla')).toBeInTheDocument();
-    expect(swal).toHaveBeenCalledWith(expect.objectContaining({ text: 'El turno ya está reservado' }));
+    openComplex();
+    await userEvent.click(await screen.findByRole('button', { name: '20:00' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByText('El turno ya está reservado')).toBeInTheDocument();
+    expect(screen.queryByText('¡Turno reservado!')).not.toBeInTheDocument();
   });
 });
 
-describe('mis reservas y valoración', () => {
-  it('muestra el motivo si la API rechaza la cancelación y conserva el estado', async () => {
+describe('mis reservas', () => {
+  it('cancela un turno próximo', async () => {
+    let status = 'CONFIRMADA';
     server.use(
-      http.get(`${API}/bookings/my-bookings`, () => HttpResponse.json([booking])),
-      http.patch(`${API}/bookings/b1/status`, () => HttpResponse.json({ message: 'Venció el plazo' }, { status: 409 })),
-    );
-    renderAt(<ReservasList />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar Turno' }));
-    await waitFor(() => expect(swal).toHaveBeenCalledWith('No se pudo cancelar la reserva', 'Venció el plazo', 'error'));
-    expect(screen.getByText('CONFIRMADA')).toBeInTheDocument();
-  });
-
-  it('no ofrece cancelar fuera de plazo y muestra el historial', async () => {
-    server.use(http.get(`${API}/bookings/my-bookings`, () => HttpResponse.json([{ ...booking, cancellableUntil: '2000-01-01T00:00:00' }])));
-    renderAt(<ReservasList />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Ver Estado' }));
-    expect(screen.getByText('CREADA')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Cancelar Turno', hidden: true })).not.toBeInTheDocument();
-  });
-
-  it('valora una reserva finalizada', async () => {
-    let body: unknown;
-    server.use(
-      http.get(`${API}/bookings/b1`, () => HttpResponse.json({ ...booking, status: 'FINALIZADA' })),
-      http.post(`${API}/reviews`, async ({ request }) => {
-        body = await request.json();
-        return HttpResponse.json({});
+      http.get(`${API}/bookings/my-bookings`, () => HttpResponse.json([{ ...booking, status }])),
+      http.patch(`${API}/bookings/b1/status`, () => {
+        status = 'CANCELADA';
+        return HttpResponse.json({ ...booking, status });
       }),
     );
-    renderAt(<CreateOpinion />, { path: '/opinion', state: { bookingId: 'b1' } });
-    await userEvent.click(await screen.findByRole('button', { name: 'Enviar Calificación' }));
-    await waitFor(() => expect(body).toEqual({ bookingId: 'b1', score: 5, comment: '' }));
+    renderAt(<MyBookings />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, cancelar' }));
+    await waitFor(() => expect(screen.getByText('Cancelada')).toBeInTheDocument());
   });
 
-  it('los avisos nuevos aparecen sin recargar', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    let list: unknown[] = [];
-    server.use(http.get(`${API}/notifications`, () => HttpResponse.json(list)));
-    renderAt(<Notifications />);
-    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Notificaciones' }));
-    expect(screen.getByText(/notificaciones aún/)).toBeInTheDocument();
-    list = [{ id: 'n1', type: 'RESERVA_CONFIRMADA', message: 'Reserva confirmada', read: false, bookingId: 'b1' }];
-    await act(() => vi.advanceTimersByTimeAsync(31_000));
-    expect(await screen.findByText('Reserva confirmada')).toBeInTheDocument();
-    vi.useRealTimers();
+  it('separa las pasadas y no ofrece cancelar fuera de plazo', async () => {
+    server.use(http.get(`${API}/bookings/my-bookings`, () => HttpResponse.json([
+      { ...booking, cancellableUntil: '2000-01-01T00:00:00' },
+      { ...booking, id: 'b0', startTime: '2000-01-01T20:00:00', endTime: '2000-01-01T21:00:00' },
+    ])));
+    renderAt(<MyBookings />);
+    const past = await screen.findByRole('region', { name: 'Pasadas' });
+    expect(within(past).getByText('Confirmada')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument();
   });
 });
