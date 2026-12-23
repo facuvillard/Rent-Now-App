@@ -40,28 +40,22 @@ export default function ConfirmDialog({ complex, space, slot, loggedIn, onLogin,
   };
 
   return (
-    <Dialog
-      open
-      onClose={close}
-      fullWidth
-      maxWidth="xs"
-      // En el teléfono es una hoja anclada abajo.
-      sx={{ '& .MuiDialog-container': { alignItems: { xs: 'flex-end', sm: 'center' } } }}
-      PaperProps={{ sx: { m: { xs: 0, sm: 4 }, width: { xs: '100%' }, borderRadius: { xs: '16px 16px 0 0', sm: 3 } } }}
-    >
+    <Dialog open onClose={close} fullWidth maxWidth="xs">
       <DialogTitle>{booking ? '¡Turno reservado!' : 'Confirmar reserva'}</DialogTitle>
       <DialogContent>
-        <Typography fontWeight={700}>{complex.name} · {space.name}</Typography>
-        <Typography>{longDate(turn.startTime)}, de {time(turn.startTime)} a {time(turn.endTime)}</Typography>
-        <Typography>
-          Importe: <strong>{money(booking ? booking.amount : (space.price * space.turnMinutes) / 60)}</strong> (se paga en el complejo)
+        <Typography variant="h3" component="p">{complex.name}</Typography>
+        <Typography>{space.name}</Typography>
+        <Typography sx={{ mt: 1.5, '&::first-letter': { textTransform: 'uppercase' } }}>
+          {longDate(turn.startTime)}, de {time(turn.startTime)} a {time(turn.endTime)}
         </Typography>
+        <Typography variant="h1" component="p" sx={{ mt: 1.5 }}>{money(booking ? booking.amount : (space.price * space.turnMinutes) / 60)}</Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>Se paga en el complejo</Typography>
         {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
       </DialogContent>
-      <DialogActions sx={{ p: 2, gap: 1, flexDirection: { xs: 'column-reverse', sm: 'row' }, '& > *': { width: { xs: '100%', sm: 'auto' }, m: '0 !important' } }}>
-        <Button color="inherit" onClick={close}>{booking || error ? 'Cerrar' : 'Volver'}</Button>
+      <DialogActions>
+        <Button onClick={close}>{booking || error ? 'Cerrar' : 'Volver'}</Button>
         {booking ? (
-          <Button component={Link} to={MIS_RESERVAS} variant="contained">Mis reservas</Button>
+          <Button component={Link} to={MIS_RESERVAS} variant="contained">Ver mis reservas</Button>
         ) : !loggedIn ? (
           <Button variant="contained" onClick={onLogin}>Ingresar para reservar</Button>
         ) : (

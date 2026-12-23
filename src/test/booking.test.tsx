@@ -38,6 +38,19 @@ describe('exploración', () => {
   });
 });
 
+describe('deportes', () => {
+  it('filtra con un toque y no pide ciudad si hay una sola', async () => {
+    const other = { ...complex, id: 'c2', name: 'La Cantera', spaceTypes: ['Fútbol 5'] };
+    server.use(http.get(`${API}/complexes`, () => HttpResponse.json([complex, other])));
+    renderAt(<ComplexList />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Fútbol 5' }));
+    expect(screen.getByText('La Cantera')).toBeInTheDocument();
+    expect(screen.queryByText('El Potrero')).not.toBeInTheDocument();
+    expect(document.querySelector('img')).toHaveAttribute('src', expect.stringContaining('futbol'));
+    expect(screen.queryByRole('combobox', { name: /Ciudad/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('día y horarios', () => {
   it('agrupa por momento del día y deja la madrugada en la noche', () => {
     const at = (startTime: string) => ({ ...slot, startTime });
@@ -53,7 +66,7 @@ describe('día y horarios', () => {
     renderAt(<DayStrip value={toDateInput(new Date())} onChange={(d) => chosen.push(d)} />);
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    await userEvent.click(screen.getByRole('button', { name: 'Mañana' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Mañana/ }));
     fireEvent.change(screen.getByLabelText('Otra fecha'), { target: { value: '2099-03-01' } });
     expect(chosen).toEqual([toDateInput(tomorrow), '2099-03-01']);
     expect(within(screen.getByRole('group', { name: 'Elegir día' })).getAllByRole('button')).toHaveLength(15);
@@ -61,6 +74,12 @@ describe('día y horarios', () => {
 });
 
 describe('reserva', () => {
+  it('muestra el precio del turno completo', async () => {
+    openComplex();
+    expect(await screen.findByText('$1.500')).toBeInTheDocument();
+    expect(screen.getByText('por 90 min')).toBeInTheDocument();
+  });
+
   it('sin sesión muestra los horarios y pide ingresar al confirmar', async () => {
     openComplex();
     await userEvent.click(await screen.findByRole('button', { name: '20:00' }));

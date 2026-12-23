@@ -33,7 +33,9 @@ export default function ComplexMap({ complexes }: { complexes: Complex[] }) {
           {located.map((c) => (
             <Marker key={c.id} position={c.position} icon={PIN} title={c.name} alt={c.name}>
               <Popup maxWidth={220} autoPanPadding={[24, 24]}>
-                <MuiLink component={Link} to={complejo(c.id)} fontWeight={700}>{c.name}</MuiLink>
+                <MuiLink component={Link} to={complejo(c.id)} sx={{
+                  fontWeight: 700
+                }}>{c.name}</MuiLink>
                 <br />
                 {address(c)}
               </Popup>
@@ -42,7 +44,12 @@ export default function ComplexMap({ complexes }: { complexes: Complex[] }) {
         </MapContainer>
       </Box>
       {missing > 0 && (
-        <Typography variant="body2" color="text.secondary" mt={1}>
+        <Typography
+          variant="body2"
+          sx={{
+            color: "text.secondary",
+            mt: 1
+          }}>
           {missing === 1 ? '1 complejo sin ubicación: está solo en la lista.' : `${missing} complejos sin ubicación: están solo en la lista.`}
         </Typography>
       )}
