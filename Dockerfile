@@ -6,11 +6,19 @@ WORKDIR /app
 # Copy dependency manifests
 COPY package.json package-lock.json* ./
 
-# Install dependencies (use npm install to handle dependency resolution)
-RUN npm install
+# Install dependencies
+RUN npm ci
 
 # Copy source code and config
 COPY . .
+
+# Vite incrusta estas variables en el bundle al compilar
+ARG VITE_API_URL=http://localhost:8080/api
+ARG VITE_GOOGLE_CLIENT_ID=
+ARG VITE_GOOGLE_MAPS_KEY=
+ARG VITE_ADMIN_URL=http://localhost:3000
+ENV VITE_API_URL=$VITE_API_URL VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID \
+    VITE_GOOGLE_MAPS_KEY=$VITE_GOOGLE_MAPS_KEY VITE_ADMIN_URL=$VITE_ADMIN_URL
 
 # Build production bundle
 RUN npm run build
