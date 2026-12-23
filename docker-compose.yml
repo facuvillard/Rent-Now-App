@@ -7,6 +7,7 @@ services:
       target: runner
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8080/api}
+        VITE_MAP_TILES_URL: ${VITE_MAP_TILES_URL:-}
     container_name: rentnow-app-prod
     restart: unless-stopped
     ports:

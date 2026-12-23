@@ -8,5 +8,8 @@ export const money = (value: number) => `$${value.toLocaleString('es-AR')}`;
 
 export const address = (c: { street: string | null; number: string | null; neighborhood?: string | null; city: string | null }) =>
   [[c.street, c.number].filter(Boolean).join(' '), c.neighborhood, c.city].filter(Boolean).join(', ');
-export const mapsUrl = (c: Parameters<typeof address>[0] & { province: string | null }) =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([address(c), c.province].filter(Boolean).join(', '))}`;
+/** Enlace a OpenStreetMap: al punto marcado o, si no hay, a una búsqueda por dirección. */
+export const mapsUrl = (c: Parameters<typeof address>[0] & { province: string | null; latitude: number | null; longitude: number | null }) =>
+  c.latitude != null && c.longitude != null
+    ? `https://www.openstreetmap.org/?mlat=${c.latitude}&mlon=${c.longitude}#map=17/${c.latitude}/${c.longitude}`
+    : `https://www.openstreetmap.org/search?query=${encodeURIComponent([address(c), c.province].filter(Boolean).join(', '))}`;
