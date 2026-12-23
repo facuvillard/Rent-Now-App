@@ -75,6 +75,7 @@ docker run -d --name rentnow-app-prod -p 3001:80 rentnow-app:latest
 | Variable | Uso |
 | :--- | :--- |
 | `VITE_API_URL` | URL de la API, con `/api` (se incrusta al compilar) |
+| `VITE_MAP_TILES_URL` | Teselas del mapa; por defecto, OpenStreetMap ([solo poco tráfico](https://operations.osmfoundation.org/policies/tiles/)) |
 | `PORT` | Puerto publicado por Docker (`3001`) |
 
 La API debe permitir el origen de la app en `CORS_ORIGINS`, y su `CLIENT_APP_URL` se usa en el enlace de recuperación de contraseña.

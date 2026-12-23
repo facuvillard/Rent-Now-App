@@ -14,7 +14,8 @@ COPY . .
 
 # Vite incrusta estas variables en el bundle al compilar
 ARG VITE_API_URL=http://localhost:8080/api
-ENV VITE_API_URL=$VITE_API_URL
+ARG VITE_MAP_TILES_URL=
+ENV VITE_API_URL=$VITE_API_URL VITE_MAP_TILES_URL=$VITE_MAP_TILES_URL
 
 # Build production bundle
 RUN npm run build

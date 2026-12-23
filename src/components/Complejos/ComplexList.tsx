@@ -1,11 +1,14 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Alert, Box, Card, CardActionArea, CardContent, CardMedia, Chip, CircularProgress, Grid, MenuItem, TextField, Typography } from '@mui/material';
+import { lazy, Suspense, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Alert, Box, Card, CardActionArea, CardContent, CardMedia, Chip, CircularProgress, Grid, MenuItem, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { getComplexes } from 'api';
 import { complejo } from 'constants/routes';
 import { sportImage } from 'constants/sports';
 import { useLoad } from 'components/utils/useLoad';
 import { address } from 'utils/format';
+
+// El código del mapa se baja recién cuando se pide.
+const ComplexMap = lazy(() => import('./ComplexMap'));
 
 const unique = (values: (string | null)[]) => [...new Set(values.filter((v): v is string => !!v))].sort();
 
@@ -13,6 +16,9 @@ export default function ComplexList() {
   const { data, error } = useLoad(getComplexes, []);
   const [city, setCity] = useState('');
   const [sport, setSport] = useState('');
+  // La vista va en la URL: al volver de un complejo se sigue en el mapa.
+  const [params, setParams] = useSearchParams();
+  const map = params.get('vista') === 'mapa';
 
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!data) return <CircularProgress />;
@@ -31,11 +37,23 @@ export default function ComplexList() {
 
   return (
     <>
-      <Typography component="h1" variant="h5" fontWeight={800} mb={2}>Reservá tu cancha</Typography>
+      <Box display="flex" flexWrap="wrap" justifyContent="space-between" alignItems="center" gap={1} mb={2}>
+        <Typography component="h1" variant="h5" fontWeight={800}>Reservá tu cancha</Typography>
+        <ToggleButtonGroup
+          exclusive
+          value={map ? 'mapa' : 'lista'}
+          onChange={(_, view) => view && setParams(view === 'mapa' ? { vista: view } : {}, { replace: true })}
+          aria-label="Vista"
+          sx={{ '& button': { minHeight: 44, px: 2 } }}
+        >
+          <ToggleButton value="lista">Lista</ToggleButton>
+          <ToggleButton value="mapa">Mapa</ToggleButton>
+        </ToggleButtonGroup>
+      </Box>
       <Grid container spacing={2}>
         {filter('Ciudad', city, setCity, unique(data.map((c) => c.city)))}
         {filter('Deporte', sport, setSport, unique(data.flatMap((c) => c.spaceTypes)))}
-        {shown.map((c) => (
+        {!map && shown.map((c) => (
           <Grid item xs={12} sm={6} key={c.id}>
             <Card>
               <CardActionArea component={Link} to={complejo(c.id)}>
@@ -56,6 +74,13 @@ export default function ComplexList() {
           </Grid>
         ))}
       </Grid>
+      {map && (
+        <Box mt={2}>
+          <Suspense fallback={<CircularProgress />}>
+            <ComplexMap complexes={shown} />
+          </Suspense>
+        </Box>
+      )}
       {!shown.length && <Alert severity="info" sx={{ mt: 2 }}>No hay complejos para esa búsqueda.</Alert>}
     </>
   );
