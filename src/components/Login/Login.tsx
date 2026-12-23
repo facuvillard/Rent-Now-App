@@ -43,7 +43,7 @@ export default function Login() {
   };
 
   return (
-    <Paper sx={{ p: 4, maxWidth: 420, mx: 'auto' }}>
+    <Paper sx={{ p: { xs: 2.5, sm: 4 }, maxWidth: 420, mx: 'auto' }}>
       <Typography component="h1" variant="h5" fontWeight={800}>Ingresar</Typography>
       {notice && <Alert severity={notice.severity} sx={{ mt: 2 }}>{notice.text}</Alert>}
       <Box component="form" onSubmit={submit} noValidate>

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Card, CardActionArea, CardContent, CardMedia, CircularProgress, Grid, MenuItem, TextField, Typography } from '@mui/material';
+import { Alert, Box, Card, CardActionArea, CardContent, CardMedia, Chip, CircularProgress, Grid, MenuItem, TextField, Typography } from '@mui/material';
 import { getComplexes } from 'api';
 import { complejo } from 'constants/routes';
-import { FALLBACK_PHOTO } from 'constants/sports';
+import { sportImage } from 'constants/sports';
 import { useLoad } from 'components/utils/useLoad';
 import { address } from 'utils/format';
 
@@ -19,7 +19,7 @@ export default function ComplexList() {
 
   const shown = data.filter((c) => (!city || c.city === city) && (!sport || c.spaceTypes.includes(sport)));
   const filter = (label: string, value: string, set: (v: string) => void, options: string[]) => (
-    <Grid item xs={12} sm={6}>
+    <Grid item xs={6}>
       <TextField select fullWidth size="small" label={label} value={value} onChange={(e) => set(e.target.value)}>
         <MenuItem value="">Todos</MenuItem>
         {options.map((o) => (
@@ -39,11 +39,17 @@ export default function ComplexList() {
           <Grid item xs={12} sm={6} key={c.id}>
             <Card>
               <CardActionArea component={Link} to={complejo(c.id)}>
-                <CardMedia component="img" height="160" image={c.photos[0] || FALLBACK_PHOTO} alt="" />
+                {c.photos[0] ? (
+                  <CardMedia component="img" height="160" image={c.photos[0]} alt="" />
+                ) : (
+                  <CardMedia component="img" image={sportImage(c.spaceTypes[0])} alt="" sx={{ height: 160, objectFit: 'contain', bgcolor: 'secondary.main', p: 3 }} />
+                )}
                 <CardContent>
                   <Typography variant="h6">{c.name}</Typography>
                   <Typography variant="body2" color="text.secondary">{address(c)}</Typography>
-                  <Typography variant="body2" color="text.secondary">{c.spaceTypes.join(' · ')}</Typography>
+                  <Box display="flex" flexWrap="wrap" gap={0.5} mt={1}>
+                    {c.spaceTypes.map((type) => <Chip key={type} size="small" label={type} />)}
+                  </Box>
                 </CardContent>
               </CardActionArea>
             </Card>

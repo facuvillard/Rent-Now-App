@@ -37,7 +37,7 @@ export default function Register() {
   };
 
   return (
-    <Paper sx={{ p: 4, maxWidth: 420, mx: 'auto' }}>
+    <Paper sx={{ p: { xs: 2.5, sm: 4 }, maxWidth: 420, mx: 'auto' }}>
       <Typography component="h1" variant="h5" fontWeight={800}>Crear una cuenta</Typography>
       {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
       <Box component="form" onSubmit={submit} noValidate>
