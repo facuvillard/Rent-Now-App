@@ -1,4 +1,4 @@
-# Rent Now - Aplicación Web Cliente (Rent-Now-App)
+# Rent Now - Aplicación Web Cliente (rent-now-client-web)
 
 > Aplicación web responsive (Mobile-First / PWA-ready) de **Rent Now** diseñada para que deportistas y clientes puedan descubrir complejos deportivos, explorar canchas en un mapa interactivo con geolocalización, consultar disponibilidad en tiempo real, reservar turnos y calificar sus experiencias.
 
@@ -20,22 +20,22 @@
 ## ✨ Características Principales
 
 ### 🏟️ Descubrimiento de Complejos Deportivos
-- **Mapa Interactivo con Geolocalización**: Detecta la posición actual del usuario mediante HTML5 Geolocation y busca complejos deportivos en un radio configurable usando hashes geoespaciales con `geofire-common`.
+- **Mapa Interactivo con Geolocalización**: Detecta la posición actual del usuario mediante HTML5 Geolocation y busca complejos deportivos en un radio configurable a través de la API.
 - **Filtros Avanzados**: Búsqueda por deporte (Fútbol, Pádel, Básquet, Tenis, etc.) y selector dinámico de Provincia y Ciudad con autocompletado conectado a la API de datos geoespaciales de Argentina.
 - **Tarjetas de Complejo con Valoraciones**: Muestra imágenes de portada, tipos de cancha disponibles, dirección y puntuación promedio de usuarios de la comunidad.
 
 ### 📅 Reserva y Disponibilidad en Tiempo Real
 - **Configuración Dinámica de Turno**: Selección de tipo de cancha, fecha y duración (1h, 1:30h, 2h).
 - **Selector de Franjas Horarias**: Carrusel horizontal interactivo que muestra horarios libres vs no disponibles en tiempo real.
-- **Detalle de Canchas**: Ficha técnica con tipo de superficie/piso, infraestructura (techada, iluminación, césped sintético), capacidad de jugadores y precio por turno.
+- **Detalle de Canchas**: Ficha técnica con tipo de superficie/piso, infraestructura (techada, iluminación, césped sintético), capacidad de jugadores y precio por hora.
 - **Confirmación con Recibo Digital**: Resumen detallado con fecha, horario, total calculado, contacto del complejo y método de pago en el local.
 
 ### ⭐ Perfil, Historial y Valoraciones
-- **Panel de "Mis Reservas"**: Visualización del estado del turno con badges de color (`CONFIRMADA`, `PENDIENTE`, `CANCELADA`, `FINALIZADA`).
+- **Panel de "Mis Reservas"**: Visualización del estado del turno con badges de color (`CONFIRMADA`, `CREADA`, `CANCELADA`, `FINALIZADA`).
 - **Línea de Tiempo de Estados**: Historial y auditoría de cambios de estado del turno (solicitud, confirmación, motivo de cancelación si corresponde).
-- **Cancelación Segura**: Opción de cancelación con límite de hasta 2 horas antes del inicio del turno.
+- **Cancelación Segura**: Opción de cancelación dentro del plazo que define cada complejo.
 - **Calificación y Reseñas**: Sistema de estrellas (1 a 5) y comentarios para canchas y complejos utilizados.
-- **Centro de Notificaciones**: Notificaciones en tiempo real vía Firestore sobre turnos confirmados, cancelados o finalizados listos para valorar.
+- **Centro de Notificaciones**: Avisos consultados cada 30 segundos sobre turnos confirmados, cancelados o finalizados listos para valorar.
 
 ---
 
@@ -44,6 +44,9 @@
 | Capa | Tecnología | Versión |
 | :--- | :--- | :--- |
 | **Framework UI** | React | `^18.3.1` |
+| **Lenguaje** | TypeScript (estricto) | `^5` |
+| **Cliente de API** | openapi-typescript + openapi-fetch | |
+| **Tests** | Vitest, Testing Library, MSW | |
 | **Build Tooling** | Vite | `^5.4.3` |
 | **Biblioteca de Componentes** | Material UI (MUI) | `^5.16.7` |
 | **Motor de Estilos** | Emotion | `^11.13.3` |
@@ -62,11 +65,13 @@
 
 ## 🚀 Instalación y Ejecución Local
 
-### 1. Clonar el repositorio y acceder a la rama de refactor:
+La app necesita [rent-now-api](https://github.com/facuvillard/rent-now-api) levantada.
+
+### 1. Clonar el repositorio:
 ```bash
-git clone https://github.com/facuvillard/Rent-Now-App.git
-cd Rent-Now-App
-git checkout feature/full-refactor
+git clone https://github.com/facuvillard/rent-now-client-web.git
+cd rent-now-client-web
+cp .env.example .env
 ```
 
 ### 2. Instalar dependencias:
@@ -79,6 +84,13 @@ npm install
 npm run dev
 ```
 La aplicación estará disponible en: **`http://localhost:5174`** (o el puerto asignado por Vite con recarga instantánea HMR).
+
+### Tests, tipos y contrato
+```bash
+npm test
+npm run typecheck
+npm run api:sync   # copia openapi.json de ../rent-now-api y regenera los tipos
+```
 
 ### 4. Compilar para producción:
 ```bash
@@ -118,55 +130,31 @@ docker run -d --name rentnow-app-prod -p 3001:80 rentnow-app:latest
 
 ## ⚙️ Variables de Entorno y Configuración
 
-El proyecto se conecta a Firebase y a Google Maps:
-- **Firebase Project:** `rent-now-13046`
-- **Configuración Firebase:** `src/firebase.js`
-- **Clave de Google Maps:** `src/constants/apiKeys.js`
-- **Puerto configurable en Docker:** variable `PORT` en `.env` (por defecto `3001`).
+Se incrustan al compilar (en Docker son *build args*, tomados de `.env`). Cambiarlas requiere reconstruir.
+
+| Variable | Uso |
+| :--- | :--- |
+| `VITE_API_URL` | URL de la API, con `/api` |
+| `VITE_GOOGLE_CLIENT_ID` | Login con Google. Vacía: no se muestra el botón |
+| `VITE_GOOGLE_MAPS_KEY` | Mapas. Restringirla por dominio: queda visible en el navegador |
+| `VITE_ADMIN_URL` | Enlace al portal de administradores |
+| `PORT` | Puerto publicado por Docker (`3001`) |
+
+La API debe permitir el origen de la app en `CORS_ORIGINS`, y su `CLIENT_APP_URL` se usa en el enlace de recuperación de contraseña.
 
 ---
 
 ## 📂 Estructura del Repositorio
 
 ```text
-Rent-Now-App/
-├── public/                     # Assets públicos e íconos PWA
-│   ├── rentnow.ico
-│   ├── manifest.json
-│   └── robots.txt
-├── src/
-│   ├── api/                    # Servicios de API y Cloud Functions
-│   │   ├── auth.js             # Autenticación, registro y reseteo
-│   │   ├── complejos.js        # Búsqueda geoespacial y filtros
-│   │   ├── espacios.js         # Canchas y horarios disponibles
-│   │   ├── geoApi.js           # API de provincias y localidades
-│   │   ├── reservas.js         # Creación y cancelación de reservas
-│   │   └── usuarios.js         # Notificaciones en tiempo real
-│   ├── assets/                 # Imágenes, logos y badges de deportes
-│   ├── Auth/                   # Contexto de autenticación y estado de sesión
-│   ├── components/
-│   │   ├── Complejos/          # Vista de mapa interactivo y listado
-│   │   │   ├── ComplejoDetail/ # Perfil del complejo, canchas, fotos y opiniones
-│   │   │   ├── ComplejosList/  # Listado filtrable por deporte y ciudad
-│   │   │   └── ComplejosMap/   # Google Maps con marcadores e info windows
-│   │   ├── Espacios/           # Detalle de cancha individual
-│   │   ├── Landing/            # Página de aterrizaje moderna
-│   │   ├── Layout/             # Navbar, drawer móvil y notificaciones
-│   │   ├── Login/              # Inicio de sesión y datos complementarios
-│   │   ├── RegisterUser/       # Registro de nuevos clientes
-│   │   ├── Reservas/           # Confirmación de turno y mis reservas
-│   │   └── utils/              # Diálogos, alertas y wrappers de links
-│   ├── constants/              # Rutas, claves de API, tipos de espacios
-│   ├── App.js                  # Ruteo principal con React Router v6
-│   ├── firebase.js             # Inicialización de Firebase v10
-│   ├── index.js                # React 18 createRoot y ThemeProvider
-│   └── theme.js                # Tema MUI 5 unificado (colores corporativos)
-├── Dockerfile                  # Multi-stage build (Node 20 + Nginx)
-├── docker-compose.yml          # Orquestación de contenedores (puerto 3001)
-├── nginx.conf                  # Nginx con soporte SPA y gzip
-├── vite.config.js              # Configuración de Vite 5 y aliases
-├── index.html                  # HTML entry point de Vite
-└── README.md                   # Documentación técnica completa
+openapi.json          # copia del contrato de la API
+src/
+├── api/              # cliente tipado (generated/ sale del contrato)
+├── auth/             # sesión y rutas privadas
+├── components/       # pantallas
+├── constants/        # rutas, deportes, estados
+├── utils/            # formato de fechas y montos
+└── test/             # tests
 ```
 
 ---
