@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, type Location } from 'react-router-dom';
-import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, TextField } from '@mui/material';
 import { errorMessage, forgotPassword, login } from 'api';
 import { saveSession } from 'auth/session';
 import { HOME, REGISTER_USER } from 'constants/routes';
+import PasswordField from 'components/utils/PasswordField';
+import AuthCard from './AuthCard';
 
 /** A dónde volver después de ingresar o registrarse. */
 export function useReturnTo() {
@@ -43,16 +45,15 @@ export default function Login() {
   };
 
   return (
-    <Paper sx={{ p: { xs: 2.5, sm: 4 }, maxWidth: 420, mx: 'auto' }}>
-      <Typography component="h1" variant="h5" fontWeight={800}>Ingresar</Typography>
+    <AuthCard title="Ingresar">
       {notice && <Alert severity={notice.severity} sx={{ mt: 2 }}>{notice.text}</Alert>}
       <Box component="form" onSubmit={submit} noValidate>
         <TextField margin="normal" fullWidth label="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <TextField margin="normal" fullWidth type="password" label="Contraseña" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <PasswordField label="Contraseña" value={password} onChange={setPassword} />
         <Button type="submit" fullWidth variant="contained" disabled={busy} sx={{ mt: 2 }}>Ingresar</Button>
       </Box>
       <Button fullWidth onClick={recover} sx={{ mt: 1 }}>¿Olvidaste tu contraseña?</Button>
       <Button fullWidth component={Link} to={REGISTER_USER} state={state}>Crear una cuenta</Button>
-    </Paper>
+    </AuthCard>
   );
 }

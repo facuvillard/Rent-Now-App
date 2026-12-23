@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, TextField } from '@mui/material';
 import { errorMessage, register } from 'api';
 import { saveSession } from 'auth/session';
 import { LOGIN } from 'constants/routes';
+import AuthCard from './AuthCard';
 import { useReturnTo } from './Login';
 
 const FIELDS = [
@@ -37,8 +38,7 @@ export default function Register() {
   };
 
   return (
-    <Paper sx={{ p: { xs: 2.5, sm: 4 }, maxWidth: 420, mx: 'auto' }}>
-      <Typography component="h1" variant="h5" fontWeight={800}>Crear una cuenta</Typography>
+    <AuthCard title="Crear una cuenta">
       {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
       <Box component="form" onSubmit={submit} noValidate>
         {FIELDS.map(([key, label, autoComplete, type]) => (
@@ -47,6 +47,6 @@ export default function Register() {
         <Button type="submit" fullWidth variant="contained" disabled={busy} sx={{ mt: 2 }}>Registrarme</Button>
       </Box>
       <Button fullWidth component={Link} to={LOGIN} state={state} sx={{ mt: 1 }}>Ya tengo cuenta</Button>
-    </Paper>
+    </AuthCard>
   );
 }

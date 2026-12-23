@@ -10,19 +10,15 @@ import quincho from 'assets/sports/quincho.svg';
 import asador from 'assets/sports/asador.svg';
 import generico from 'assets/sports/generico.svg';
 
-const IMAGES: Record<string, string> = {
-  'Cancha Futbol': futbol,
-  'Cancha Basquet': basquet,
-  'Cancha Handball': handball,
-  'Cancha Tenis': tenis,
-  'Cancha Paddle': paddle,
-  'Cancha Hockey': hockey,
-  'Cancha Voley': voley,
-  'Sala de Juegos': juegos,
-  'Quincho': quincho,
-  'Asador': asador,
-};
+/** Palabra que identifica al deporte dentro del nombre cargado, sin tildes. */
+const IMAGES: Record<string, string> = { futbol, basquet, handball, tenis, paddle, padel: paddle, hockey, voley, juegos, quincho, asador };
+const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-export const SPORTS = Object.keys(IMAGES);
-export const sportImage = (type: string) => IMAGES[type] ?? generico;
-export const FALLBACK_PHOTO = generico;
+export const sportImage = (type = '') => Object.entries(IMAGES).find(([word]) => plain(type).includes(word))?.[1] ?? generico;
+
+const SPELLING: Record<string, string> = { Futbol: 'Fútbol', Basquet: 'Básquet', Voley: 'Vóley', Paddle: 'Pádel' };
+/** "Cancha Futbol" se guarda así, pero se muestra "Fútbol". */
+export const sportName = (type: string) => {
+  const name = type.replace(/^Cancha /, '');
+  return SPELLING[name] ?? name;
+};

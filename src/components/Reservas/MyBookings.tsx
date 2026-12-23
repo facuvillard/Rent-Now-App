@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { Alert, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack, Typography } from '@mui/material';
+import { Link } from 'react-router-dom';
+import { Alert, Box, Button, Card, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
 import { cancelBooking, errorMessage, getMyBookings, type Booking } from 'api';
+import Loading from 'components/utils/Loading';
 import { useLoad } from 'components/utils/useLoad';
+import { HOME } from 'constants/routes';
 import { longDate, money, time } from 'utils/format';
 
 export default function MyBookings() {
@@ -10,8 +13,7 @@ export default function MyBookings() {
   const [failure, setFailure] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (error) return <Alert severity="error">{error}</Alert>;
-  if (!data) return <CircularProgress />;
+  if (error || !data) return <Loading error={error} />;
 
   const now = Date.now();
   const byStart = [...data].sort((a, b) => a.startTime.localeCompare(b.startTime));
@@ -32,41 +34,48 @@ export default function MyBookings() {
     }
   };
 
-  const section = (title: string, list: Booking[], empty: string, cancellable: boolean) => (
-    <section aria-label={title}>
-      <Typography variant="h6" mt={2} mb={1}>{title}</Typography>
-      {!list.length && <Typography color="text.secondary">{empty}</Typography>}
+  const section = (title: string, list: Booking[], cancellable: boolean) => (
+    <Box component="section" aria-label={title} sx={{ mt: 3 }}>
+      <Typography variant="h2" sx={{ mb: 1 }}>{title}</Typography>
       {list.map((b) => (
-        <Paper key={b.id} sx={{ p: 2, mb: 1.5 }}>
-          <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={1}>
-            <div>
-              <Typography fontWeight={700}>{b.complexName} · {b.spaceName}</Typography>
-              <Typography variant="body2">{longDate(b.startTime)}, de {time(b.startTime)} a {time(b.endTime)} · {money(b.amount)}</Typography>
-            </div>
-            <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between">
-              <Chip size="small" color={b.status === 'CANCELADA' ? 'error' : 'success'} label={b.status === 'CANCELADA' ? 'Cancelada' : 'Confirmada'} />
-              {cancellable && b.status === 'CONFIRMADA' && b.cancellableUntil && new Date(b.cancellableUntil).getTime() > now && (
-                <Button color="error" onClick={() => setDoomed(b)}>Cancelar</Button>
-              )}
-            </Stack>
-          </Stack>
-        </Paper>
+        <Card key={b.id} sx={{ p: 2, mb: 1.5 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+            <Typography variant="h3" component="p" sx={{ '&::first-letter': { textTransform: 'uppercase' } }}>
+              {longDate(b.startTime)}, {time(b.startTime)} a {time(b.endTime)}
+            </Typography>
+            <Chip size="small" variant="outlined" color={b.status === 'CANCELADA' ? 'error' : 'success'} label={b.status === 'CANCELADA' ? 'Cancelada' : 'Confirmada'} />
+          </Box>
+          <Typography>{b.complexName} · {b.spaceName}</Typography>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Typography sx={{ color: 'text.secondary' }}>{money(b.amount)}</Typography>
+            {cancellable && b.status === 'CONFIRMADA' && b.cancellableUntil && new Date(b.cancellableUntil).getTime() > now && (
+              <Button color="error" onClick={() => setDoomed(b)} sx={{ mr: -1 }}>Cancelar</Button>
+            )}
+          </Box>
+        </Card>
       ))}
-    </section>
+    </Box>
   );
 
   return (
     <>
-      <Typography component="h1" variant="h5" fontWeight={800}>Mis reservas</Typography>
+      <Typography variant="h1">Mis reservas</Typography>
       {failure && <Alert severity="error" sx={{ mt: 2 }}>{failure}</Alert>}
-      {section('Próximas', upcoming, 'No tenés turnos próximos.', true)}
-      {section('Pasadas', past, 'Todavía no hay turnos pasados.', false)}
-      <Dialog open={!!doomed} onClose={() => setDoomed(undefined)}>
+      {upcoming.length ? (
+        section('Próximas', upcoming, true)
+      ) : (
+        <Box sx={{ my: 3 }}>
+          <Typography sx={{ mb: 2 }}>No tenés turnos próximos.</Typography>
+          <Button component={Link} to={HOME} variant="contained">Reservar una cancha</Button>
+        </Box>
+      )}
+      {!!past.length && section('Pasadas', past, false)}
+      <Dialog open={!!doomed} onClose={() => setDoomed(undefined)} fullWidth maxWidth="xs">
         <DialogTitle>¿Cancelar el turno?</DialogTitle>
         <DialogContent>{doomed && `${doomed.complexName}, ${longDate(doomed.startTime)} a las ${time(doomed.startTime)}`}</DialogContent>
         <DialogActions>
-          <Button color="inherit" onClick={() => setDoomed(undefined)}>No</Button>
-          <Button color="error" disabled={busy} onClick={cancel}>Sí, cancelar</Button>
+          <Button onClick={() => setDoomed(undefined)}>No, volver</Button>
+          <Button variant="contained" color="error" disabled={busy} onClick={cancel}>Sí, cancelar</Button>
         </DialogActions>
       </Dialog>
     </>
